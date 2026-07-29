@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Desk Calc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --body-plastic: #38393b;
+    --body-plastic-light: #46484a;
+    --body-edge: #222324;
+    --screen-bg: #b9c6a8;
+    --screen-bg-dark: #aab89a;
+    --screen-ink: #1e2a17;
+    --screen-ghost: rgba(30,42,23,0.12);
+    --key-num: #545658;
+    --key-num-light: #616365;
+    --key-fn: #8a4a42;
+    --key-fn-light: #9a5850;
+    --key-op: #c98a3c;
+    --key-op-light: #d99a4a;
+    --key-eq: #4a7256;
+    --key-eq-light: #578263;
+    --key-text: #ececea;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: radial-gradient(ellipse at 50% 0%, #26282b 0%, #17181a 65%, #0f1011 100%);
+    font-family: 'Manrope', sans-serif;
+    padding: 40px 16px;
+  }
+
+  .desk-note{
+    position: fixed;
+    top: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #6b6d6f;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  .calc{
+    width: 320px;
+    background: linear-gradient(155deg, var(--body-plastic-light), var(--body-plastic) 55%, var(--body-edge));
+    border-radius: 22px;
+    padding: 20px 18px 24px;
+    box-shadow:
+      0 2px 0 rgba(255,255,255,0.06) inset,
+      0 -6px 14px rgba(0,0,0,0.35) inset,
+      0 30px 60px rgba(0,0,0,0.55),
+      0 8px 18px rgba(0,0,0,0.4);
+    position: relative;
+  }
+
+  .calc::before{
+    content:"";
+    position:absolute;
+    top: 10px; left: 10px; right: 10px; bottom: 10px;
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.04);
+    pointer-events:none;
+  }
+
+  .brand{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    padding: 2px 6px 14px;
+    color:#8d9093;
+  }
+  .brand .name{
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #c7c9cb;
+  }
+  .brand .model{
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: #75787a;
+  }
+
+  .screen{
+    background: linear-gradient(175deg, var(--screen-bg), var(--screen-bg-dark));
+    border-radius: 10px;
+    padding: 18px 16px 14px;
+    margin-bottom: 16px;
+    box-shadow:
+      0 3px 8px rgba(0,0,0,0.45) inset,
+      0 1px 0 rgba(255,255,255,0.15);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .screen::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    background: linear-gradient(100deg, rgba(255,255,255,0.09), transparent 40%);
+    pointer-events:none;
+  }
+
+  .expr{
+    min-height: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: rgba(30,42,23,0.55);
+    text-align: right;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .expr::-webkit-scrollbar{ display:none; }
+
+  .result-wrap{
+    position: relative;
+  }
+
+  .result-ghost{
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 44px;
+    text-align: right;
+    color: var(--screen-ghost);
+    letter-spacing: 0.01em;
+    -webkit-text-stroke: 0px;
+    user-select: none;
+    position: absolute;
+    inset: 0;
+    white-space: nowrap;
+  }
+
+  .result{
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 44px;
+    text-align: right;
+    color: var(--screen-ink);
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    text-shadow: 0 0 0.4px var(--screen-ink);
+    transition: opacity 0.08s ease;
+  }
+  .result::-webkit-scrollbar{ display:none; }
+
+  .result.err{ color: #8a3226; font-size: 30px; }
+
+  .pad{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  button.key{
+    border:none;
+    border-radius: 12px;
+    height: 56px;
+    font-family: 'Manrope', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--key-text);
+    cursor: pointer;
+    position: relative;
+    background: var(--key-num);
+    box-shadow:
+      0 3px 0 rgba(0,0,0,0.35),
+      0 5px 8px rgba(0,0,0,0.3);
+    transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.15s ease;
+  }
+  button.key::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius: 12px;
+    background: linear-gradient(160deg, rgba(255,255,255,0.16), rgba(255,255,255,0) 45%);
+    pointer-events:none;
+  }
+  button.key:hover{ background: var(--key-num-light); }
+  button.key:active,
+  button.key.pressed{
+    transform: translateY(3px);
+    box-shadow: 0 0 0 rgba(0,0,0,0.35), 0 1px 3px rgba(0,0,0,0.3);
+  }
+
+  button.key.fn{ background: var(--key-fn); font-size: 15px; }
+  button.key.fn:hover{ background: var(--key-fn-light); }
+
+  button.key.op{ background: var(--key-op); font-size: 22px; }
+  button.key.op:hover{ background: var(--key-op-light); }
+
+  button.key.eq{ background: var(--key-eq); grid-column: span 2; font-size: 20px; }
+  button.key.eq:hover{ background: var(--key-eq-light); }
+
+  button.key.zero{ grid-column: span 2; }
+
+  .foot{
+    text-align:center;
+    margin-top: 14px;
+    color: #5f6265;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+  }
+
+  @media (max-width: 360px){
+    .calc{ width: 92vw; }
+  }
+</style>
+</head>
+<body>
+
+<div class="desk-note">still faster than finding your phone</div>
+
+<div class="calc">
+  <div class="brand">
+    <span class="name">DESK CALC</span>
+    <span class="model">MK. 1</span>
+  </div>
+
+  <div class="screen">
+    <div class="expr" id="expr">&nbsp;</div>
+    <div class="result-wrap">
+      <div class="result-ghost">88888888</div>
+      <div class="result" id="result">0</div>
+    </div>
+  </div>
+
+  <div class="pad">
+    <button class="key fn" data-action="clear">AC</button>
+    <button class="key fn" data-action="backspace">DEL</button>
+    <button class="key fn" data-action="percent">%</button>
+    <button class="key op" data-action="op" data-op="÷">÷</button>
+
+    <button class="key" data-num="7">7</button>
+    <button class="key" data-num="8">8</button>
+    <button class="key" data-num="9">9</button>
+    <button class="key op" data-action="op" data-op="×">×</button>
+
+    <button class="key" data-num="4">4</button>
+    <button class="key" data-num="5">5</button>
+    <button class="key" data-num="6">6</button>
+    <button class="key op" data-action="op" data-op="−">−</button>
+
+    <button class="key" data-num="1">1</button>
+    <button class="key" data-num="2">2</button>
+    <button class="key" data-num="3">3</button>
+    <button class="key op" data-action="op" data-op="+">+</button>
+
+    <button class="key zero" data-num="0">0</button>
+    <button class="key" data-action="decimal">.</button>
+    <button class="key eq" data-action="equals">=</button>
+  </div>
+
+  <div class="foot">CLICK KEYS OR JUST TYPE</div>
+</div>
+
+<script>
+(function(){
+  const exprEl = document.getElementById('expr');
+  const resultEl = document.getElementById('result');
+
+  let current = '0';        // number currently on screen
+  let stored = null;        // previous value waiting for an operation
+  let pendingOp = null;     // + − × ÷
+  let justEvaluated = false;
+  let freshEntry = true;    // true right after an operator, clear, or equals
+
+  const MAX_DIGITS = 12;
+
+  function fmt(n){
+    if (!isFinite(n)) return 'Error';
+    let s = String(n);
+    if (s.includes('e')) {
+      s = n.toPrecision(8).replace(/\.?0+$/,'').replace(/\.?0+e/, 'e');
+    } else if (s.includes('.') && s.length > MAX_DIGITS) {
+      s = n.toFixed(Math.max(0, MAX_DIGITS - String(Math.trunc(n)).length));
+      s = s.replace(/0+$/,'').replace(/\.$/, '');
+    }
+    return s;
+  }
+
+  function render(){
+    resultEl.classList.remove('err');
+    resultEl.textContent = current;
+    if (stored !== null && pendingOp){
+      exprEl.textContent = fmt(stored) + ' ' + pendingOp + (freshEntry ? '' : ' ' + current);
+    } else if (justEvaluated) {
+      exprEl.textContent = exprEl.dataset.lastExpr || '';
+    } else {
+      exprEl.textContent = '\u00A0';
+    }
+    autoShrink();
+  }
+
+  function autoShrink(){
+    const len = current.replace('-','').length;
+    resultEl.style.fontSize = len > 9 ? '30px' : '44px';
+  }
+
+  function showError(){
+    resultEl.classList.add('err');
+    resultEl.textContent = 'Error';
+    current = '0';
+    stored = null;
+    pendingOp = null;
+    freshEntry = true;
+  }
+
+  function inputDigit(d){
+    if (justEvaluated){
+      current = '0';
+      stored = null;
+      pendingOp = null;
+      justEvaluated = false;
+    }
+    if (freshEntry){
+      current = (d === '0') ? '0' : d;
+      freshEntry = false;
+    } else {
+      if (current.replace('-','').replace('.','').length >= MAX_DIGITS) return;
+      current = current === '0' ? d : current + d;
+    }
+    render();
+  }
+
+  function inputDecimal(){
+    if (justEvaluated){
+      current = '0';
+      stored = null;
+      pendingOp = null;
+      justEvaluated = false;
+    }
+    if (freshEntry){
+      current = '0.';
+      freshEntry = false;
+      render();
+      return;
+    }
+    if (!current.includes('.')) current += '.';
+    render();
+  }
+
+  function compute(a, op, b){
+    switch(op){
+      case '+': return a + b;
+      case '−': return a - b;
+      case '×': return a * b;
+      case '÷': return b === 0 ? NaN : a / b;
+    }
+  }
+
+  function setOperator(op){
+    if (pendingOp && !freshEntry){
+      const res = compute(stored, pendingOp, parseFloat(current));
+      if (isNaN(res) || !isFinite(res)) { showError(); return; }
+      stored = res;
+      current = fmt(res);
+    } else {
+      stored = parseFloat(current);
+    }
+    pendingOp = op;
+    freshEntry = true;
+    justEvaluated = false;
+    render();
+  }
+
+  function equals(){
+    if (pendingOp === null || stored === null) return;
+    const b = parseFloat(current);
+    const expr = fmt(stored) + ' ' + pendingOp + ' ' + fmt(b) + ' =';
+    const res = compute(stored, pendingOp, b);
+    if (isNaN(res) || !isFinite(res)) { showError(); return; }
+    current = fmt(res);
+    stored = null;
+    pendingOp = null;
+    freshEntry = true;
+    justEvaluated = true;
+    exprEl.dataset.lastExpr = expr;
+    render();
+  }
+
+  function clearAll(){
+    current = '0';
+    stored = null;
+    pendingOp = null;
+    freshEntry = true;
+    justEvaluated = false;
+    exprEl.dataset.lastExpr = '';
+    render();
+  }
+
+  function backspace(){
+    if (justEvaluated) { clearAll(); return; }
+    if (freshEntry) return;
+    current = current.length > 1 ? current.slice(0, -1) : '0';
+    if (current === '-') current = '0';
+    render();
+  }
+
+  function percent(){
+    const val = parseFloat(current);
+    if (isNaN(val)) return;
+    current = fmt(stored !== null ? (stored * val) / 100 : val / 100);
+    freshEntry = false;
+    render();
+  }
+
+  function flashKey(el){
+    if (!el) return;
+    el.classList.add('pressed');
+    setTimeout(() => el.classList.remove('pressed'), 90);
+  }
+
+  document.querySelectorAll('[data-num]').forEach(btn=>{
+    btn.addEventListener('click', () => inputDigit(btn.dataset.num));
+  });
+
+  document.querySelectorAll('[data-action="op"]').forEach(btn=>{
+    btn.addEventListener('click', () => setOperator(btn.dataset.op));
+  });
+
+  document.querySelector('[data-action="equals"]').addEventListener('click', equals);
+  document.querySelector('[data-action="clear"]').addEventListener('click', clearAll);
+  document.querySelector('[data-action="backspace"]').addEventListener('click', backspace);
+  document.querySelector('[data-action="percent"]').addEventListener('click', percent);
+  document.querySelector('[data-action="decimal"]').addEventListener('click', inputDecimal);
+
+  const opMap = { '+':'+', '-':'−', '*':'×', '/':'÷' };
+
+  window.addEventListener('keydown', (e) => {
+    const key = e.key;
+    let matched = null;
+
+    if (/^[0-9]$/.test(key)){
+      inputDigit(key);
+      matched = document.querySelector(`[data-num="${key}"]`);
+    } else if (key === '.'){
+      inputDecimal();
+      matched = document.querySelector('[data-action="decimal"]');
+    } else if (opMap[key]){
+      setOperator(opMap[key]);
+      matched = document.querySelector(`[data-op="${opMap[key]}"]`);
+    } else if (key === 'Enter' || key === '='){
+      e.preventDefault();
+      equals();
+      matched = document.querySelector('[data-action="equals"]');
+    } else if (key === 'Backspace'){
+      backspace();
+      matched = document.querySelector('[data-action="backspace"]');
+    } else if (key === 'Escape'){
+      clearAll();
+      matched = document.querySelector('[data-action="clear"]');
+    } else if (key === '%'){
+      percent();
+      matched = document.querySelector('[data-action="percent"]');
+    }
+    flashKey(matched);
+  });
+
+  render();
+})();
+</script>
+
+</body>
+</html>
